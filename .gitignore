@@ -1,3 +1,5 @@
-build/
-wsh
-warden
+*
+!Makefile
+!.gitignore
+!src/
+!src/**
