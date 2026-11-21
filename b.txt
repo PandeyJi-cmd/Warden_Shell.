@@ -1,0 +1,8 @@
+total 940
+-rw-r--r--. 1 sky sky      0 Nov 21 09:31 a.txt
+-rw-r--r--. 1 sky sky      0 Nov 21 09:31 b.txt
+drwxr-xr-x. 1 sky sky    140 Nov 21 09:31 build
+-rw-r--r--. 1 sky sky    400 Nov 21 06:01 Makefile
+drwxr-xr-x. 1 sky sky    156 Nov 21 08:50 src
+-rwxr-xr-x. 1 sky sky 401552 Nov 21 07:43 warden
+-rwxr-xr-x. 1 sky sky 549304 Nov 21 09:31 wsh
