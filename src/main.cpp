@@ -2,7 +2,6 @@
 #include "parser.hpp"
 #include "executor.hpp"
 int main(){
-    std::signal(SIGINT,SIG_IGN);
     std::string line;
     int last_status=0;
     bool should_exit = false;

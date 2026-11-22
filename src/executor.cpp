@@ -36,7 +36,7 @@ bool handle_builtin(const Pipeline&pipe,int &last_status,bool &should_exit){
     if(argv[0]=="exit"){
         if(argv.size()>2){
             std::cerr<<"exit : Too Many Arguments"<<std::endl;
-            status=1;
+            status=2;
             should_exit = false;
         }
         else if(argv.size()==1){
@@ -71,7 +71,7 @@ bool handle_builtin(const Pipeline&pipe,int &last_status,bool &should_exit){
         if(argv.size()>2){
             // dont change the path.
             std::cerr<<"cd : Please enter only the Directory path"<<std::endl;
-            status = 1;
+            status = 2;
         }
         else if(argv.size()==2){
             std::string path = argv[1];
@@ -108,7 +108,7 @@ int execute(const Pipeline&pipe){
     const size_t n = pipe.size();
     std::vector<pid_t>pids;
     int previous_fd =-1;
-    auto close=[&pids,&previous_fd]()->int{
+    auto cleanup=[&pids,&previous_fd]()->int{
         if(previous_fd !=-1) ::close(previous_fd);
         for(pid_t p:pids) ::waitpid(p,nullptr,0);
         return 1;
@@ -116,11 +116,11 @@ int execute(const Pipeline&pipe){
     for(size_t index =0;index<n;index++){
         // check the next command.
         bool next = index+1 < n;
-        Command cmd = pipe[index];
+        const Command& cmd = pipe[index];
         int pipefd[2]={-1,-1};
         if(next && ::pipe(pipefd)<0){
             ::perror("pipe");
-            return close();
+            return cleanup();
         }
         pid_t pid = ::fork();
         if(pid< 0){
@@ -129,7 +129,7 @@ int execute(const Pipeline&pipe){
                 ::close(pipefd[0]);
                 ::close(pipefd[1]);
             }
-            return close();
+            return cleanup();
         }
         else if(pid == 0) { // child
             if(previous_fd!=-1){
@@ -187,3 +187,14 @@ int execute(const Pipeline&pipe){
     return last_status;
 }
 
+std::vector<char*> GetArgs(const Command & cmd){
+    std::vector<char*>argv;
+    if(!cmd.argv.empty()){
+        // each argv just take it as it 
+        for(const std::string &s:cmd.argv){
+            argv.emplace_back(const_cast<char*>(s.c_str()));
+        }
+    }
+    argv.push_back(nullptr);
+    return argv;
+}

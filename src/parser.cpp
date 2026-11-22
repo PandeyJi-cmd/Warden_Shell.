@@ -8,13 +8,8 @@ bool parse(const std::vector<Token>&tokens,Pipeline& pipes,std::string &error){
     // bool have_command = false;
     bool pipe = false;
     auto push = [&cmd,&pipes,&error,&error_occured,&pipe](){
-        if(cmd.argv.empty()){
-            error="no arguments";
-            error_occured =true;
-        }
-        else{
-            pipes.push_back(std::move(cmd));
-        }
+        assert(!cmd.argv.empty());
+        pipes.push_back(std::move(cmd));
         cmd=Command{};
         pipe=false;
     };
@@ -99,16 +94,3 @@ void print_commands(Pipeline &pipe){
     }
 }
 
-
-
-std::vector<char*> GetArgs(const Command & cmd){
-    std::vector<char*>argv;
-    if(!cmd.argv.empty()){
-        // each argv just take it as it 
-        for(const std::string &s:cmd.argv){
-            argv.emplace_back(const_cast<char*>(s.c_str()));
-        }
-    }
-    argv.push_back(nullptr);
-    return argv;
-}

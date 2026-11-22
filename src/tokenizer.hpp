@@ -3,6 +3,7 @@
 #include <vector>
 #include <string>
 #include <unistd.h>
+#include <cassert>
 #include <iostream>
 
 enum class TokenType{ Word, Pipe, RedirIn, RedirOut, RedirAppend};
