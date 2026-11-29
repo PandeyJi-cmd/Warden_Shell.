@@ -11,11 +11,15 @@
 #include <cassert>
 #include <string.h>
 #include <sys/resource.h>
+#include <cstdint>
+#include <getopt.h> 
+#include <climits>
 struct Options{
     long mem_mb = -1;
     long cpu_sec = -1;
     long wall_sec = -1;
     int cmd_index = -1;
+    bool verbose =false;
 };
 void usage();
 bool parse_args(int argc,char** argv,Options&opts);
