@@ -14,6 +14,11 @@
 #include <cstdint>
 #include <getopt.h> 
 #include <climits>
+
+
+constexpr long MAX_MEM_MB = 1048576;
+constexpr long MAX_CPU_SC = 1048576;
+constexpr long MAX_WALL_SC = 1048576;
 struct Options{
     long mem_mb = -1;
     long cpu_sec = -1;
