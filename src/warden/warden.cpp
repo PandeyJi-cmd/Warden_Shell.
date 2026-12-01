@@ -4,12 +4,7 @@
 
 // interface : warden [-m MB] [-t CPU_SEC] [-w WALL_SEC] [-v] [--] command [args..]
 // expanded long form: --mem  --cpu        --wall         --verbose  -- commands.
-void print(Options &opt){
-    if(opt.mem_mb!=-1) fprintf(stderr,"mem - %ld\n",opt.mem_mb);
-    if(opt.cpu_sec!=-1) fprintf(stderr,"cpu_sec - %ld\n",opt.cpu_sec);
-    if(opt.wall_sec!=-1) fprintf(stderr,"wall_sec - %ld\n",opt.wall_sec);
 
-}
 static bool bad_value(const char* opt, const char* text, const char* expected) {
     std::cerr << "warden: invalid value for " << opt << ": '" << text
               << "' (expected " << expected << ")\n";
@@ -19,6 +14,9 @@ static bool bad_value(const char* opt, const char* text, const char* expected) {
 
 void usage(){
     std::cerr<<"warden [options] -- [command args]"<<std::endl;
+    std::cerr<<"interface : warden [-m MB] [-t CPU_SEC] [-w WALL_SEC] [-v] [--] command [args..]"<<
+    "\nexpanded long form: --mem  --cpu        --wall         --verbose  -- commands."<<
+    std::endl;
 }
 
 bool parse_positive(const char * optargs,long max,long& value){
@@ -44,13 +42,19 @@ bool parse_args(int argc,char** argv,Options&opts){
         {"verbose", no_argument,       nullptr, 'v'},
         {nullptr, 0, nullptr, 0}
     };
-    opterr = 0;                // to prevent the library to print the error for this library.       
+    opterr = 0;                // to prevent the library to print the error for this library.   
+    // Different Maximum.
+    std::map<char,std::string>cases;     
+    cases['m'] = std::to_string(MAX_MEM_MB)+" MB";
+    cases['t'] = std::to_string(MAX_CPU_SC)+" Sec";
+    cases['w'] = std::to_string(MAX_WALL_SC)+" Sec";
+    
     int c;
     while ((c = getopt_long(argc, argv, "+:m:t:w:v", longopts, nullptr)) != -1) {
         switch (c) {
-            case 'm': if(!parse_positive(optarg,MAX_MEM_MB,opts.mem_mb)) return bad_value("-m",optarg,"1..""1048756 MB");break;
-            case 't': if(!parse_positive(optarg,MAX_CPU_SC,opts.cpu_sec)) return bad_value("-c",optarg,"1..""1048756 s"); break;
-            case 'w': if(!parse_positive(optarg,MAX_WALL_SC,opts.wall_sec)) return bad_value("-w",optarg,"1..""1048756 s"); break;
+            case 'm': if(!parse_positive(optarg,MAX_MEM_MB,opts.mem_mb)) return bad_value("-m",optarg,cases['m'].c_str());break;
+            case 't': if(!parse_positive(optarg,MAX_CPU_SC,opts.cpu_sec)) return bad_value("-t",optarg,cases['t'].c_str()); break;
+            case 'w': if(!parse_positive(optarg,MAX_WALL_SC,opts.wall_sec)) return bad_value("-w",optarg,cases['w'].c_str()); break;
             case 'v': opts.verbose = true; break;
             case ':': std::cerr << "warden: option '-" << (char)optopt << "' requires a value\n";return false ;
             case '?': if (optopt) std::cerr << "warden: unknown option '-" << (char)optopt << "'\n";
@@ -85,6 +89,7 @@ static bool apply_limits(const Options& opt) {
         // soft N -> SIGXCPU, hard N+1 -> SIGKILL if the program ignores SIGXCPU
         if (!set_limit(RLIMIT_CPU, secs, secs + 1, "CPU time")) return false;
     }
+
     return true;
 }
 int to_exit_code(int status){
@@ -101,6 +106,9 @@ int to_exit_code(int status){
 
 
 
+
+volatile pid_t g_child = -1;
+volatile sig_atomic_t g_timed_out = 0;
 // seconds from a monotonic clock, used for wall time
 static double now_sec() {
     timespec ts;
@@ -110,6 +118,7 @@ static double now_sec() {
 
 // best guess at WHY a signal killed the program, given the limits we set
 static const char* signal_reason(int sig, const Options& opt) {
+    if (g_timed_out) return "Wall time exceeded.";
     switch (sig) {
         case SIGXCPU: return "CPU time limit exceeded (-t)";
         case SIGKILL: return "killed: wall-clock limit, the OOM killer, or an outside kill -9";
@@ -143,20 +152,28 @@ static void print_report(const Options& opt, int status, const rusage& ru, doubl
     std::fprintf(stderr, " page faults  : %ld major, %ld minor\n", ru.ru_majflt, ru.ru_minflt);
     if (opt.mem_mb > 0)  std::fprintf(stderr, " limit -m     : %ld MB\n", opt.mem_mb);
     if (opt.cpu_sec > 0) std::fprintf(stderr, " limit -t     : %ld s\n", opt.cpu_sec);
+    if (opt.wall_sec > 0) std::fprintf(stderr," limit -w     : %ld s\n",opt.wall_sec);
     std::fprintf(stderr, "=================================================\n");
+}
+
+void sigcheck(int ){
+    g_timed_out =1;
+    if(g_child >0) kill(g_child,SIGKILL);
 }
 
 
 int main(int argc,char** argv){
+    struct sigaction sa{};
+    sa.sa_handler = sigcheck;
+    sigemptyset(&sa.sa_mask);
+
+    if(sigaction(SIGALRM,&sa,nullptr)<0) {perror("sigaction");return 1;}
     Options opt;
     if(!parse_args(argc,argv,opt)){
         usage();
         return 2;
     }
-    if(opt.verbose){
-        // print the settings first.
-        print(opt);
-    }
+    
     double start = now_sec();
     pid_t child = fork();
     if(child<0){
@@ -174,9 +191,16 @@ int main(int argc,char** argv){
         }
         else ::_exit(126);
     }
+    if(opt.wall_sec !=-1){
+        // set the limit.
+        g_child = child;
+        alarm(opt.wall_sec);
+    }
     int status=0;
     rusage ru{};
     while(wait4(child,&status,0,&ru)<0 && errno == EINTR);
+    g_child =-1;
+    alarm(0);
     double wall = now_sec()-start;
     if(opt.verbose || WIFSIGNALED(status)) print_report(opt,status,ru,wall);
     return to_exit_code(status);

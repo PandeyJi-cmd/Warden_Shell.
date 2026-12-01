@@ -5,6 +5,7 @@ int main(){
     std::string line;
     int last_status=0;
     bool should_exit = false;
+    signal(SIGINT, SIG_IGN);
     while(!should_exit){
         if(isatty(STDIN_FILENO)){
             std::cout<<"warden>"<<std::flush; // only print if we are using a terminal.

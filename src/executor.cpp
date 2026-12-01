@@ -71,7 +71,7 @@ bool handle_builtin(const Pipeline&pipe,int &last_status,bool &should_exit){
         if(argv.size()>2){
             // dont change the path.
             std::cerr<<"cd : Please enter only the Directory path"<<std::endl;
-            status = 2;
+            status = 1;
         }
         else if(argv.size()==2){
             std::string path = argv[1];
