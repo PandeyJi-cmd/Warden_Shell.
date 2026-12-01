@@ -1,14 +1,17 @@
 #include "tokenizer.hpp"
 #include "parser.hpp"
 #include "executor.hpp"
+#include "LineReader.hpp"
 int main(){
     std::string line;
     int last_status=0;
     bool should_exit = false;
     signal(SIGINT, SIG_IGN);
+    
     while(!should_exit){
         if(isatty(STDIN_FILENO)){
-            std::cout<<"warden>"<<std::flush; // only print if we are using a terminal.
+
+
         }
         if(std::getline(std::cin,line)){
             if(line.empty()) continue; // if empty continue;
