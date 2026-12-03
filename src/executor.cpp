@@ -1,4 +1,6 @@
 #include "executor.hpp"
+#include "LineReader.hpp"
+#include <string.h>
 bool apply_redirections(const std::vector<Redirect>&redirections){
     for(const Redirect &rdr:redirections){
         // check the fd. 
@@ -84,7 +86,6 @@ bool handle_builtin(const Pipeline&pipe,int &last_status,bool &should_exit){
             // done changed the path
         }
         else{
-            //
             char * path ;
             if((path = getenv("HOME"))==nullptr){
                 std::cerr<<"cd : Home not set"<<std::endl;
@@ -99,6 +100,11 @@ bool handle_builtin(const Pipeline&pipe,int &last_status,bool &should_exit){
         last_status =status;
         return true;
 
+    }
+    if(argv[0]=="history"){
+        show_history();
+        last_status = 0;
+        return true;
     }
     return false;
 }
@@ -181,6 +187,7 @@ int execute(const Pipeline&pipe){
             }
             else if(WIFSIGNALED(status)){
                 last_status = 128+WTERMSIG(status);
+                std::cerr<<strsignal(WTERMSIG(status))<<std::endl;
             }
         }
     }

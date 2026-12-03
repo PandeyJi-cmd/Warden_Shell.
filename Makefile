@@ -14,7 +14,7 @@ wsh : $(OBJ)
 	$(CXX) $^ -o $@ $(LDLIBS)
 
 warden : $(WARDEN_OBJ)
-	$(CXX) $^ -o $@ $(LDLIBS)
+	$(CXX) $^ -o $@
 
 
 build/%.o: src/%.cpp 

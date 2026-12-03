@@ -202,7 +202,34 @@ int main(int argc,char** argv){
     g_child =-1;
     alarm(0);
     double wall = now_sec()-start;
+    int sig = WTERMSIG(status);
     if(opt.verbose || WIFSIGNALED(status)) print_report(opt,status,ru,wall);
+    if(sig == SIGBUS || sig == SIGSEGV){
+        printf("Do you wish to run gdb? [y/n]\n");
+        char x;
+        std::cin>>x;
+        if(x == 'y'){
+            pid_t gdb_pid = fork();
+            if( gdb_pid == 0){
+                int count = argc - opt.cmd_index + 1; // "gdb" + remaining args
+                char **new_argv = new char*[count + 1];
+                std::string s="gdb";
+                new_argv[0] = s.data();
+                for (int i = 0; i < count - 1; i++)
+                    new_argv[i + 1] = argv[opt.cmd_index + i];
+                new_argv[count] = NULL;
+                ::execvp(new_argv[0],new_argv);
+                ::perror("gdb");
+                int saved = errno;
+                if(saved == ENOENT)
+                    ::_exit(127);
+                else
+                    ::_exit(126);
+            }
+            int gdb_status;
+            while (waitpid(gdb_pid, &gdb_status, 0) < 0 && errno == EINTR);
+        }
+    }
     return to_exit_code(status);
 
 }
