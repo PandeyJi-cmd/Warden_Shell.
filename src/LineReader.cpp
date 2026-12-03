@@ -1,7 +1,6 @@
 #include "LineReader.hpp"
 
 #include <cerrno>
-#include <cerrno>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
@@ -37,7 +36,8 @@ public:
         sigemptyset(&action.sa_mask);
         sigaction(SIGINT, &action, &previous);
         rl_event_hook = clear_interrupted_line;
-        char* input = readline("warden> ");
+        rl_catch_signals = 0;
+        char* input = readline("warden> "); // handles everything and reytrn line to here only.
         rl_event_hook = nullptr;
         sigaction(SIGINT, &previous, nullptr);
 
@@ -54,7 +54,7 @@ public:
         return false;
     }
 };
-
+// for non Terminal Mode.
 class SimpleReader final : public LineReader {
 public:
     bool read(std::string& line) override {
@@ -102,7 +102,7 @@ std::filesystem::path history_path(){
         return *paths == '\0' ? std::filesystem::path{}: std::filesystem::absolute(paths);
     }
     if( const char* home =std::getenv("HOME"); home!=nullptr && *home != '\0'){
-        return std::filesystem::absolute(std::filesystem::path(home)/".wsh_histoy");
+        return std::filesystem::absolute(std::filesystem::path(home)/".wsh_history");
     }
     return {};
 }
@@ -126,7 +126,7 @@ void load_history(const std::filesystem::path &path){
     std::fclose(stream);
 }
 void remember_command(const std::filesystem::path &path,const std::string&line){
-    add_history(line.c_str());
+    add_history(line.c_str()); // add to history.
     const int file = open_history(path, true);
     if (file < 0) return;
     const std::string entry = line + '\n';

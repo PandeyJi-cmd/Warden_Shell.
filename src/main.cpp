@@ -6,7 +6,7 @@
 #include <readline/readline.h>
 int main(){
     std::signal(SIGINT, SIG_IGN);
-    std::signal(SIGQUIT, SIG_IGN);
+    std::signal(SIGQUIT, SIG_IGN); //IGNORE all the signals SIGQUIT and SIGINT
     const bool interactive = isatty(STDIN_FILENO) && isatty(STDOUT_FILENO);
     rl_readline_name = "wsh";
     const auto files = interactive ? history_path() : std::filesystem::path{};
@@ -25,15 +25,15 @@ int main(){
             continue;
         }
         if(tokens.empty()) continue;
-        if(line.find('\0') == std::string::npos) remember_command(files,line);
+        if(line.find('\0') == std::string::npos) remember_command(files,line); // push command into history.
         Pipeline pipe;
-        if(!parse(tokens,pipe,error)){
+        if(!parse(tokens,pipe,error)){ // check if it is parsable.
             std::cerr<<"wsh: " <<error<<std::endl;
             last_status =2;
             continue;
         }
-        if(!handle_builtin(pipe,last_status,should_exit) && (!should_exit)){
-            last_status = execute(pipe);
+        if(!handle_builtin(pipe,last_status,should_exit) && (!should_exit)){ // check if a builtin command or exit?
+            last_status = execute(pipe); // execute the command.
         }
     }
     return last_status;

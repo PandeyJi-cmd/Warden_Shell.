@@ -112,23 +112,23 @@ int execute(const Pipeline&pipe){
     // parse out the command items.
     if(pipe.empty()) return 0;
     const size_t n = pipe.size();
-    std::vector<pid_t>pids;
+    std::vector<pid_t>pids; // for each pid that is needed to run the command.
     int previous_fd =-1;
     auto cleanup=[&pids,&previous_fd]()->int{
         if(previous_fd !=-1) ::close(previous_fd);
         for(pid_t p:pids) ::waitpid(p,nullptr,0);
         return 1;
-    };
+    }; // to clean if something fails.
     for(size_t index =0;index<n;index++){
         // check the next command.
-        bool next = index+1 < n;
+        bool next = index+1 < n; // if there is a next command.
         const Command& cmd = pipe[index];
         int pipefd[2]={-1,-1};
-        if(next && ::pipe(pipefd)<0){
+        if(next && ::pipe(pipefd)<0){ // if there is a next command and the next pipe cant be created.
             ::perror("pipe");
             return cleanup();
         }
-        pid_t pid = ::fork();
+        pid_t pid = ::fork(); // create the child.
         if(pid< 0){
             ::perror("fork");
             if(next){
@@ -147,7 +147,7 @@ int execute(const Pipeline&pipe){
                 ::close(previous_fd);
             }
             if(next){
-                ::close(pipefd[0]); // close the reading end and pass it to the next .
+                ::close(pipefd[0]); // close the reading end and pass to the next .
                 if(::dup2(pipefd[1],STDOUT_FILENO)<0){
                     ::perror("dup2 stdout");       
                     ::_exit(1);
@@ -160,25 +160,25 @@ int execute(const Pipeline&pipe){
                 ::_exit(1);
             }
 
-            std::vector<char*> argv = GetArgs(cmd);
-            std::signal(SIGINT,SIG_DFL);
-            ::execvp(argv[0],argv.data());
+            std::vector<char*> argv = GetArgs(cmd); // fetch the arguments.
+            std::signal(SIGINT,SIG_DFL); // returns back tot he default .
+            ::execvp(argv[0],argv.data()); 
             ::perror(argv[0]);
             ::_exit(127);
         }
-        pids.push_back(pid);
+        pids.push_back(pid); // push back the pid to the parent.
         if(previous_fd!=-1){
             ::close(previous_fd);
         }
         if(next){
-            ::close(pipefd[1]);
+            ::close(pipefd[1]); // if it has a next pass it as previous fd to the next one.
             previous_fd = pipefd[0];
         }
         else{
-            previous_fd =-1;
+            previous_fd =-1; // else -1.
         }
     }
-    int last_status = 0;
+    int last_status = 0; // clsoe all the pids in order.
     for(size_t index =0;index<pids.size();index++){
         int status =0;
         if(::waitpid(pids[index],&status,0)>0 && index==pids.size()-1){
@@ -187,7 +187,7 @@ int execute(const Pipeline&pipe){
             }
             else if(WIFSIGNALED(status)){
                 last_status = 128+WTERMSIG(status);
-                std::cerr<<strsignal(WTERMSIG(status))<<std::endl;
+                std::cerr<<strsignal(WTERMSIG(status))<<std::endl; // if there is any signal prepared.
             }
         }
     }
