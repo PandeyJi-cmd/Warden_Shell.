@@ -143,5 +143,3 @@ Compare `wsh` against `bash` on the same input by feeding both a script of comma
 bash   < tests/commands.txt > bash.out 2>&1
 diff wsh.out bash.out
 ```
-
-Good things to try for `warden`: an infinite loop under `-t 2`, `sleep 30` under `-w 2`, a program that allocates a large array under `-m 50`, and a null-pointer dereference to see the `gdb` prompt.
