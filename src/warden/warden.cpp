@@ -205,6 +205,7 @@ int main(int argc,char** argv){
     }
     int status=0;
     rusage ru{};
+     // we are waiting as wait4 is a blocking call so it waits until there is a signal check which calls SIGKILL. or the child is exit.
     while(wait4(child,&status,0,&ru)<0 && errno == EINTR);
     g_child =-1;
     alarm(0);
