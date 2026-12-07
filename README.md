@@ -136,7 +136,7 @@ Parse errors (empty command, redirection with no command, missing filename, trai
 
 ## Testing
 
-Compare `wsh` against `bash` on the same input by feeding both a script of commands and diffing the output:
+Compare `wsh` against `bash` on the same input by feeding both a script of commands and diffing the output
 
 ```bash
 ./wsh < tests/commands.txt > wsh.out 2>&1
