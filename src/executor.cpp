@@ -38,7 +38,7 @@ bool handle_builtin(const Pipeline&pipe,int &last_status,bool &should_exit){
     if(argv[0]=="exit"){
         if(argv.size()>2){
             std::cerr<<"exit : Too Many Arguments"<<std::endl;
-            status=2;
+            status=1;
             should_exit = false;
         }
         else if(argv.size()==1){
@@ -73,7 +73,7 @@ bool handle_builtin(const Pipeline&pipe,int &last_status,bool &should_exit){
         if(argv.size()>2){
             // dont change the path.
             std::cerr<<"cd : Please enter only the Directory path"<<std::endl;
-            status = 1;
+            status = 2;
         }
         else if(argv.size()==2){
             std::string path = argv[1];

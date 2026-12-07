@@ -108,7 +108,7 @@ std::filesystem::path history_path(){
 }
 void load_history(const std::filesystem::path &path){
     using_history();
-    stifle_history(1000);
+    stifle_history(1000); // sets the limit on history.
     const int file = open_history(path,false);
     if(file<0) return;
     std::FILE* stream = fdopen(file,"r");
